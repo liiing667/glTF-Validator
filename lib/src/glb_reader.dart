@@ -107,7 +107,7 @@ class GlbReader implements GltfReader {
   void _abort() {
     _subscription.cancel();
     if (!_completer.isCompleted) {
-      _completer.complete(GltfReaderResult(mimeType, null, _binaryBuffer));
+      _completer.complete(GltfReaderResult(mimeType, null, null));
     }
   }
 
