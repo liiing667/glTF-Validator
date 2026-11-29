@@ -71,6 +71,7 @@ void validateAccessorsData(Gltf gltf, Context context) {
   // Perform scheduled domain-specific element checks
   _processAccessorElements(context);
 
+  context.accessorElementCheckers.clear();
   // Validate skinning influences.
   // This requires a pre-pass to get effective joints limits and subsequent
   // complex simultaneous iteration over several accessors.
