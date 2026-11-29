@@ -100,3 +100,45 @@ html, body {
 .warning {
     color: #c92c2c;
 }
+
+#reportTableContainer {
+    margin-top: 20px;
+}
+
+#reportTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 auto;
+    text-align: left;
+    font-size: 13px;
+}
+
+#reportTable thead th {
+    background: #555;
+    color: #eee;
+    padding: 8px 12px;
+    font-weight: bold;
+    position: sticky;
+    top: 0;
+}
+
+#reportTable tbody td {
+    padding: 6px 12px;
+    border-bottom: 1px solid #ddd;
+    cursor: pointer;
+}
+
+#reportTable tbody tr:hover {
+    background: #f0f0e0;
+}
+
+#reportTable tbody tr.selected {
+    background: #d9d498;
+}
+
+#reportDetail {
+    margin-top: 15px;
+    text-align: left;
+    max-height: 400px;
+    overflow: auto;
+}

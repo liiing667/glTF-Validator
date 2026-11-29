@@ -55,6 +55,21 @@
     <p id="fileWarning" class="warning" style="display: none"><em>The Validator is opened with the "file" URI Scheme.
         Resources in directories are not accessible.</em></p>
     <pre><code class="language-json" id="output"></code></pre>
+    <div id="reportTableContainer" style="display: none">
+        <table id="reportTable">
+            <thead>
+                <tr>
+                    <th>URI</th>
+                    <th>Messages</th>
+                </tr>
+            </thead>
+            <tbody id="reportTableBody">
+            </tbody>
+        </table>
+        <p id="truncatedWarningMulti" class="warning" style="display: none"><em>Some validation reports are truncated
+            because they contain too many issues.</em></p>
+        <pre><code class="language-json" id="reportDetail"></code></pre>
+    </div>
 </div>
 
 <a href="https://github.com/KhronosGroup/glTF-Validator">

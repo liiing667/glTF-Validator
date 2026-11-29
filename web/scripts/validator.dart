@@ -19,6 +19,8 @@ import 'dart:html'
         File,
         FileEntry,
         FileReader,
+        TableCellElement,
+        TableRowElement,
         window;
 import 'dart:js';
 import 'dart:math';
@@ -39,6 +41,10 @@ final _inputLink = querySelector('#inputLink');
 final _fileWarning = querySelector('#fileWarning');
 final _truncatedWarning = querySelector('#truncatedWarning');
 final _validityLabel = querySelector('#validityLabel');
+final _reportTableContainer = querySelector('#reportTableContainer');
+final _reportTableBody = querySelector('#reportTableBody');
+final _reportDetail = querySelector('#reportDetail');
+final _truncatedWarningMulti = querySelector('#truncatedWarningMulti');
 
 final _isFileUri = window.location.protocol == 'file:';
 final _assetPattern = RegExp(r'^[^\/]*\.gl(?:tf|b)$', caseSensitive: false);
@@ -96,29 +102,35 @@ void _preValidate() {
   _output.text = '';
   _fileWarning.style.display = 'none';
   _truncatedWarning.style.display = 'none';
+  _truncatedWarningMulti.style.display = 'none';
   _validityLabel.text = 'Validating...';
+  _reportTableContainer.style.display = 'none';
+  _reportTableBody.children.clear();
+  _reportDetail.text = '';
   _dropZone.classes
     ..clear()
     ..add('drop');
 }
 
-void _postValidate(ValidationResult result) {
+void _postValidate(List<ValidationResult> results) {
   _dropZone.classes.remove('drop');
-  if (result != null) {
+  if (results != null && results.isNotEmpty) {
     if (_isFileUri) {
       _fileWarning.style.display = 'block';
     }
 
-    if (result.context.isTruncated) {
-      _truncatedWarning.style.display = 'block';
+    final hasTruncated = results.any((r) => r.context.isTruncated);
+    if (hasTruncated) {
+      _truncatedWarningMulti.style.display = 'block';
     }
 
-    if (result.context.errors.isEmpty) {
-      _dropZone.classes.add('valid');
-      _validityLabel.text = 'The asset is valid.';
-    } else {
+    final hasErrors = results.any((r) => r.context.errors.isNotEmpty);
+    if (hasErrors) {
       _dropZone.classes.add('invalid');
-      _validityLabel.text = 'The asset contains errors.';
+      _validityLabel.text = 'Some assets contain errors.';
+    } else {
+      _dropZone.classes.add('valid');
+      _validityLabel.text = 'All assets are valid.';
     }
   } else {
     _validityLabel.text =
@@ -129,14 +141,20 @@ void _postValidate(ValidationResult result) {
 void _validateFiles(List<File> files) {
   _preValidate();
   final filesMap = <String, File>{for (final file in files) file.name: file};
-  _doValidate(filesMap).then(_postValidate);
+  _validateMultipleAssets(filesMap);
 }
 
 void _validateItems(DataTransferItemList items) {
   _preValidate();
-  _getFilesMapFromItems(items)
-      .then(_doValidate, onError: (Object _) => null)
-      .then(_postValidate);
+  _getFilesMapFromItems(items).then((filesMap) {
+    if (filesMap != null) {
+      _validateMultipleAssets(filesMap);
+    } else {
+      _postValidate(null);
+    }
+  }, onError: (Object _) {
+    _postValidate(null);
+  });
 }
 
 Future<Map<String, File>> _getFilesMapFromItems(DataTransferItemList items) {
@@ -160,7 +178,60 @@ Future<Map<String, File>> _traverseDirectory(
   return result;
 }
 
-Future<ValidationResult> _doValidate(Map<String, File> files) async {
+class _ReportEntry {
+  final ValidationResult result;
+  final int completionOrder;
+
+  _ReportEntry(this.result, this.completionOrder);
+
+  int get totalMessages {
+    final issues = result.context.issues;
+    return issues.length;
+  }
+}
+
+Future<void> _validateMultipleAssets(Map<String, File> files) async {
+  final assetEntries = files.entries
+      .where((e) => _assetPattern.hasMatch(e.key))
+      .toList();
+
+  if (assetEntries.isEmpty) {
+    _postValidate(null);
+    return;
+  }
+
+  _reportTableContainer.style.display = 'block';
+  _reportTableBody.children.clear();
+  _reportDetail.text = '';
+
+  final results = <_ReportEntry>[];
+  var completedCount = 0;
+  final totalCount = assetEntries.length;
+
+  final futures = <Future<void>>[];
+  for (final entry in assetEntries) {
+    final filename = entry.key;
+    final file = entry.value;
+
+    final future = _validateSingleAsset(filename, file, files).then((result) {
+      completedCount++;
+      final reportEntry = _ReportEntry(result, completedCount);
+      results.add(reportEntry);
+      _addReportRow(reportEntry, completedCount);
+
+      if (completedCount == totalCount) {
+        _rebuildSortedReportTable(results);
+        _postValidate(results.map((e) => e.result).toList());
+      }
+    });
+    futures.add(future);
+  }
+
+  await Future.wait(futures);
+}
+
+Future<ValidationResult> _validateSingleAsset(
+    String assetFilename, File assetFile, Map<String, File> files) async {
   _sw
     ..reset()
     ..start();
@@ -169,16 +240,10 @@ Future<ValidationResult> _doValidate(Map<String, File> files) async {
   final context =
       Context(options: ValidationOptions(maxIssues: _kMaxIssuesCount));
 
-  final assetFilename =
-      files.keys.firstWhere(_assetPattern.hasMatch, orElse: () => null);
-  if (assetFilename == null) {
-    return null;
-  }
-
   if (assetFilename.toLowerCase().endsWith('.gltf')) {
-    reader = GltfJsonReader(_getFileStream(files[assetFilename]), context);
+    reader = GltfJsonReader(_getFileStream(assetFile), context);
   } else {
-    reader = GlbReader(_getFileStream(files[assetFilename]), context);
+    reader = GlbReader(_getFileStream(assetFile), context);
   }
 
   final readerResult = await reader.read();
@@ -216,19 +281,68 @@ Future<ValidationResult> _doValidate(Map<String, File> files) async {
 
     await resourcesLoader.load();
   }
+
   final validationResult =
       ValidationResult(Uri.parse(assetFilename), context, readerResult);
 
   _sw.stop();
-  print('Validation: ${_sw.elapsedMilliseconds}ms.');
-  _sw
-    ..reset()
-    ..start();
-  _writeMap(validationResult.toMap());
-  _sw.stop();
-  print('Writing report: ${_sw.elapsedMilliseconds}ms.');
+  print('Validation ($assetFilename): ${_sw.elapsedMilliseconds}ms.');
 
   return validationResult;
+}
+
+void _addReportRow(_ReportEntry entry, int order) {
+  final result = entry.result;
+  final tr = TableRowElement();
+  tr.dataset['uri'] = result.uri.toString();
+  tr.dataset['completionOrder'] = order.toString();
+
+  final uriCell = TableCellElement();
+  uriCell.text = result.uri.toString();
+  tr.children.add(uriCell);
+
+  final msgCell = TableCellElement();
+  msgCell.text = '${entry.totalMessages}';
+  tr.children.add(msgCell);
+
+  tr.onClick.listen((_) {
+    _selectReportRow(tr, result);
+  });
+
+  _reportTableBody.children.add(tr);
+}
+
+void _rebuildSortedReportTable(List<_ReportEntry> entries) {
+  // Sort by URI (asset identifier)
+  entries.sort((a, b) =>
+      a.result.uri.toString().compareTo(b.result.uri.toString()));
+
+  _reportTableBody.children.clear();
+  for (var i = 0; i < entries.length; i++) {
+    _addReportRow(entries[i], i + 1);
+  }
+}
+
+void _selectReportRow(TableRowElement selectedTr, ValidationResult result) {
+  // Clear previous selection
+  for (final row in _reportTableBody.children) {
+    row.classes.remove('selected');
+  }
+  selectedTr.classes.add('selected');
+
+  // Show full JSON report
+  _writeDetailMap(result.toMap());
+}
+
+void _writeDetailMap(Map<String, Object> jsonMap) {
+  final report = _kJsonEncoder.convert(jsonMap);
+  _reportDetail.text = report;
+  if (report.length < _kMaxReportLength) {
+    context['Prism'].callMethod('highlightAll', [!_isFileUri]);
+  } else {
+    print('Report is too big: ${report.length} bytes. '
+        'Syntax highlighting disabled.');
+  }
 }
 
 File _getFileByUri(Map<String, File> files, Uri uri) =>
@@ -276,15 +390,4 @@ Future<Uint8List> _getFileBytes(File file) async {
     return result;
   }
   return null;
-}
-
-void _writeMap(Map<String, Object> jsonMap) {
-  final report = _kJsonEncoder.convert(jsonMap);
-  _output.text = report;
-  if (report.length < _kMaxReportLength) {
-    context['Prism'].callMethod('highlightAll', [!_isFileUri]);
-  } else {
-    print('Report is too big: ${report.length} bytes. '
-        'Syntax highlighting disabled.');
-  }
 }
