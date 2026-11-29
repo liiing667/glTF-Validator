@@ -43,10 +43,6 @@
                 "mimeType": "application/gltf-buffer",
                 "storage": "data-uri",
                 "byteLength": 1
-            },
-            {
-                "pointer": "/buffers/1",
-                "mimeType": "application/gltf-buffer"
             }
         ],
         "animationCount": 0,

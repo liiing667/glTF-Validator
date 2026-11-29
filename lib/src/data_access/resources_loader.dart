@@ -150,8 +150,8 @@ class ResourcesLoader {
           }
           buffer.data ??= data;
         }
+        context.addResource(info.toMap());
       }
-      context.addResource(info.toMap());
       context.path.removeLast();
     }
   }
@@ -252,9 +252,9 @@ class ResourcesLoader {
 
           // Store image metadata in ResourceInfo
           resourceInfo.image = imageInfo;
+          context.addResource(resourceInfo.toMap());
         }
       }
-      context.addResource(resourceInfo.toMap());
       context.path.removeLast();
     }
   }

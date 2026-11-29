@@ -25,16 +25,6 @@
     },
     "info": {
         "version": "2.0",
-        "resources": [
-            {
-                "pointer": "/buffers/0",
-                "mimeType": "application/gltf-buffer"
-            },
-            {
-                "pointer": "/images/0",
-                "storage": "buffer-view"
-            }
-        ],
         "animationCount": 0,
         "materialCount": 0,
         "hasMorphTargets": false,

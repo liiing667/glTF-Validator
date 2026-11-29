@@ -31,10 +31,6 @@
                 "mimeType": "application/gltf-buffer",
                 "storage": "glb",
                 "byteLength": 4
-            },
-            {
-                "pointer": "/buffers/1",
-                "mimeType": "application/gltf-buffer"
             }
         ],
         "animationCount": 0,

@@ -25,11 +25,6 @@
     },
     "info": {
         "version": "2.0",
-        "resources": [
-            {
-                "pointer": "/images/0"
-            }
-        ],
         "animationCount": 0,
         "materialCount": 0,
         "hasMorphTargets": false,
