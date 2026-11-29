@@ -1,0 +1,105 @@
+{
+    "asset": {
+        "version": "2.0"
+    },
+    "extensionsUsed": [
+        "KHR_node_visibility"
+    ],
+    "scene": 0,
+    "scenes": [
+        {
+            "nodes": [0, 1]
+        }
+    ],
+    "nodes": [
+        {
+            "name": "Node0-Visible-Valid",
+            "mesh": 0,
+            "extensions": {
+                "KHR_node_visibility": {
+                    "visible": true
+                }
+            }
+        },
+        {
+            "name": "Node1-Visible-MissingImage",
+            "mesh": 1,
+            "extensions": {
+                "KHR_node_visibility": {
+                    "visible": true
+                }
+            }
+        }
+    ],
+    "meshes": [
+        {
+            "primitives": [
+                {
+                    "attributes": {
+                        "POSITION": 0
+                    }
+                }
+            ]
+        },
+        {
+            "primitives": [
+                {
+                    "attributes": {
+                        "POSITION": 1
+                    },
+                    "material": 0
+                }
+            ]
+        }
+    ],
+    "accessors": [
+        {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3"
+        },
+        {
+            "bufferView": 1,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3"
+        }
+    ],
+    "bufferViews": [
+        {
+            "buffer": 0,
+            "byteOffset": 0,
+            "byteLength": 36
+        },
+        {
+            "buffer": 0,
+            "byteOffset": 36,
+            "byteLength": 36
+        }
+    ],
+    "buffers": [
+        {
+            "byteLength": 72
+        }
+    ],
+    "materials": [
+        {
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                    "index": 0
+                }
+            }
+        }
+    ],
+    "textures": [
+        {
+            "source": 0
+        }
+    ],
+    "images": [
+        {
+            "uri": "missing.png"
+        }
+    ]
+}

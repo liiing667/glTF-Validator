@@ -419,10 +419,12 @@ class Gltf extends GltfProperty {
     final extensions = context.resourceValidatableExtensions;
     if (extensions != null) {
       for (final entry in extensions) {
+        final savedPath = context.path.toList(growable: false);
         context.path
           ..clear()
           ..addAll(entry.path);
         entry.object.validateResources(this, context);
+        context.path..clear()..addAll(savedPath);
       }
       context.path.clear();
     }
