@@ -544,7 +544,9 @@ Map<String, Object> getExtensions(
 
     if (!context.extensionsLoaded.contains(extension)) {
       // Unknown extension
-      if (context.validate && !context.extensionsUsed.contains(extension)) {
+      if (context.validate &&
+          !context.extensionsUsed.contains(extension) &&
+          context.isNewUndeclaredExtension(extension)) {
         context.addIssue(LinkError.undeclaredExtension, name: extension);
       }
       extensions[extension] = extensionMap;

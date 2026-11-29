@@ -116,6 +116,31 @@ class Context {
 
   final Set<Extension> _userExtensions = <Extension>{};
 
+  final Set<String> _reportedUndeclaredExtensions = <String>{};
+
+  bool isNewUndeclaredExtension(String name) =>
+      _reportedUndeclaredExtensions.add(name);
+
+  Set<String> get reportedUndeclaredExtensions =>
+      _reportedUndeclaredExtensions;
+
+  List<Map<String, Object>> getLoadedExtensionsInfo() {
+    final result = <Map<String, Object>>[];
+    for (final name in _extensionsLoaded) {
+      var ext = _userExtensions.firstWhere(
+          (e) => e.name == name,
+          orElse: () => null);
+      ext ??= kDefaultExtensions.firstWhere(
+          (e) => e.name == name,
+          orElse: () => null);
+      result.add({
+        'name': name,
+        'required': ext?.required ?? false,
+      });
+    }
+    return result;
+  }
+
   final List<Issue> _issues = <Issue>[];
 
   List<Issue> get issues => _issues;
@@ -167,6 +192,16 @@ class Context {
       List<String> extensionsUsed, List<String> extensionsRequired) {
     _extensionsUsed.addAll(extensionsUsed);
 
+    if (validate) {
+      for (var i = 0; i < extensionsRequired.length; ++i) {
+        final value = extensionsRequired[i];
+        if (!extensionsUsed.contains(value)) {
+          addIssue(SemanticError.unusedExtensionRequired,
+              name: '/$EXTENSIONS_REQUIRED/$i', args: [value]);
+        }
+      }
+    }
+
     for (var i = 0; i < extensionsUsed.length; ++i) {
       final extensionName = extensionsUsed[i];
 
@@ -204,16 +239,6 @@ class Context {
       }
 
       _extensionsLoaded.add(extensionName);
-    }
-
-    if (validate) {
-      for (var i = 0; i < extensionsRequired.length; ++i) {
-        final value = extensionsRequired[i];
-        if (!extensionsUsed.contains(value)) {
-          addIssue(SemanticError.unusedExtensionRequired,
-              name: '/$EXTENSIONS_REQUIRED/$i', args: [value]);
-        }
-      }
     }
   }
 

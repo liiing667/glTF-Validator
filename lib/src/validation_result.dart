@@ -61,6 +61,22 @@ class ValidationResult {
 
     addToMapIfNotNull(map, 'info', _getGltfInfoMap());
 
+    final extSummary = <String, Object>{};
+    final usedSet = root?.extensionsUsed?.toSet() ?? <String>{};
+    final requiredSet = root?.extensionsRequired?.toSet() ?? <String>{};
+    final loadedSet = context.extensionsLoaded.toSet();
+
+    extSummary['extensionsUsed'] = usedSet.toList(growable: false);
+    extSummary['extensionsRequired'] = requiredSet.toList(growable: false);
+    extSummary['extensionsLoaded'] = loadedSet.toList(growable: false);
+    final undeclaredSet = context.reportedUndeclaredExtensions.toSet();
+    extSummary['undeclaredExtensions'] =
+        undeclaredSet.toList(growable: false);
+    extSummary['numUndeclared'] = undeclaredSet.length;
+    map['extensionSummary'] = extSummary;
+
+    map['activatedValidators'] = context.getLoadedExtensionsInfo();
+
     return map;
   }
 
